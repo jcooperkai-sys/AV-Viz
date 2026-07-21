@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "av-viz",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8842", "--directory", "/Users/jefferyeckert/Projects/av-viz"],
+      "port": 8842
+    }
+  ]
+}
