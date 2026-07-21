@@ -25,7 +25,7 @@
 <div id="hud">
   <div class="title">AV PERCEPTION VIEWER</div>
   <div class="dim">frame 04217 &nbsp;|&nbsp; t = 140.56s &nbsp;|&nbsp; ego locked</div>
-  <div class="dim">map: n. county san diego — OSM &nbsp;|&nbsp; oceanside · escondido · solana beach</div>
+  <div class="dim">hd map: signalized intersection &nbsp;|&nbsp; lane-level geometry</div>
   <div class="dim">drag — orbit &nbsp;·&nbsp; scroll — zoom &nbsp;·&nbsp; right-drag — pan</div>
 </div>
 <div id="legend">
@@ -93,7 +93,7 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI / 2.05;
 controls.minDistance = 8;
-controls.maxDistance = 26000;
+controls.maxDistance = 220;   // intersection scale; was 26000 for the removed OSM map
 
 const grid = new THREE.GridHelper(600, 120, 0x0c2230, 0x07141c);
 grid.position.y = -0.02;
@@ -359,38 +359,6 @@ for (let i = 0; i < 2600; i++) {
 }
 ptsGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
 scene.add(new THREE.Points(ptsGeo, new THREE.PointsMaterial({ color: 0x1d4a5c, size: 0.16, transparent: true, opacity: 0.7 })));
-
-// ----- OSM base map: North County San Diego (Oceanside–Escondido–Solana Beach) -----
-// Background centerlines only — lane geometry near the ego stays procedural (the
-// HD zone), so OSM's lane-less data never has to line up with anything. A hole is
-// carved around the origin so the two layers never overlap.
-const MAP_HOLE = 260;            // metres of OSM suppressed around the HD intersection
-const MAP_STYLE = {
-  motorway:  { color: 0x1d8fb5, opacity: 0.85 },
-  trunk:     { color: 0x8a6d1f, opacity: 0.7 },
-  primary:   { color: 0x186a85, opacity: 0.6 },
-  secondary: { color: 0x12506a, opacity: 0.5 },
-  tertiary:  { color: 0x0d3a50, opacity: 0.45 },
-};
-fetch('roads.json').then(r => r.json()).then(layers => {
-  for (const [cls, ways] of Object.entries(layers)) {
-    const st = MAP_STYLE[cls];
-    if (!st) continue;
-    const verts = [];
-    for (const pts of ways) {
-      for (let i = 0; i < pts.length - 1; i++) {
-        const [x1, z1] = pts[i], [x2, z2] = pts[i + 1];
-        if (x1 * x1 + z1 * z1 < MAP_HOLE * MAP_HOLE || x2 * x2 + z2 * z2 < MAP_HOLE * MAP_HOLE) continue;
-        verts.push(x1, -0.05, z1, x2, -0.05, z2);
-      }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-    scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({
-      color: st.color, transparent: true, opacity: st.opacity, fog: false
-    })));
-  }
-});
 
 // ----- render (static scene; loop only for orbit damping) -----
 addEventListener('resize', () => {
